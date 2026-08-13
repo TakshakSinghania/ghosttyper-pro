@@ -1,0 +1,14 @@
+{
+  "name": "human-code-autotyper",
+  "version": "1.0.0",
+  "description": "Anti-detection, zero-clipboard human-like code auto-typer for any code editor and browser IDE",
+  "main": "server.js",
+  "scripts": {
+    "build:engine": "cmd /c engine\\build.bat",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.17.1"
+  }
+}

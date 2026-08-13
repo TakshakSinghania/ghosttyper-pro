@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GHOSTTYPER PRO — CAD Dispatch Console</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- The millimeter scale drafting background -->
+    <div class="drafting-grid-bg"></div>
+
+    <div class="cad-viewport">
+        
+        <!-- Global Header Bar -->
+        <header class="cad-header">
+            <div class="header-segment brand-segment">
+                <div class="brand-mark">GT-PRO</div>
+                <h1 class="brand-logotype">GHOSTTYPER <span class="accent-cobalt">PRO</span></h1>
+                <span class="meta-tag">SYS. V2026.4</span>
+            </div>
+            
+            <div class="header-segment status-segment">
+                <div class="status-indicator" id="engineStatusBadge">
+                    <span class="status-dot"></span>
+                    <span class="status-label" id="engineStatusText">SYSTEM STANDBY</span>
+                </div>
+            </div>
+            
+            <div class="header-segment hotkey-segment">
+                <span class="hotkey-label">OP. HOTKEYS //</span>
+                <span class="hotkey-bind">F8 : PAUSE/RESUME</span>
+                <span class="hotkey-bind bind-danger">ESC : ABORT</span>
+            </div>
+        </header>
+
+        <!-- Main Drafting Board -->
+        <main class="drafting-board">
+            
+            <!-- Left Panel: Code Input & Buffer -->
+            <section class="panel panel-left">
+                <div class="panel-header">
+                    <h2>01 // SOURCE BUFFER</h2>
+                    
+                    <div class="header-actions">
+                        <select id="sampleSnippetSelect" class="mechanical-select">
+                            <option value="">-- INJECT BENCHMARK --</option>
+                            <option value="cpp_dijkstra">CPP_DIJKSTRA.BIN</option>
+                            <option value="python_lru">PY_LRU_CACHE.BIN</option>
+                        </select>
+                        <button id="formatIndentBtn" class="mechanical-btn">FORMAT_INDENT</button>
+                        <button id="clearCodeBtn" class="mechanical-btn btn-danger">CLEAR_BUFFER</button>
+                    </div>
+                </div>
+
+                <div class="code-viewport">
+                    <div class="line-ruler" id="lineNumbers">1</div>
+                    <textarea id="codeEditor" spellcheck="false" placeholder="/* 
+  GhostTyper Pro // Precision Dispatch Console
+  --------------------------------------------
+  Insert raw source code matrix here.
+  Telemetry will be transmitted via WebSocket
+  to the targeted application or browser tab.
+*/"></textarea>
+                </div>
+
+                <div class="buffer-footer">
+                    <div class="buffer-metrics">
+                        <div class="metric-cell">
+                            <span class="cell-k">L_COUNT</span>
+                            <span class="cell-v" id="statLines">0</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="cell-k">B_STREAM</span>
+                            <span class="cell-v" id="statChars">0</span>
+                        </div>
+                        <div class="metric-cell">
+                            <span class="cell-k">T_EST</span>
+                            <span class="cell-v" id="statEstTime">0s</span>
+                        </div>
+                    </div>
+                    
+                    <div class="haptic-toggle-wrap">
+                        <label class="mech-checkbox">
+                            <input type="checkbox" id="audioFeedbackToggle" checked>
+                            <span class="mech-box"></span>
+                            <span class="mech-label">MECH_AUDIO_SYNC</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <!-- Destination Dispatcher -->
+                <div class="destination-panel">
+                    <div class="dest-header">
+                        <h3>TARGET CHANNEL LOCK</h3>
+                        <span class="proto-badge">MEMORY PIPE ACTIVE</span>
+                    </div>
+
+                    <div class="extension-alert">
+                        <div class="alert-icon">🌐</div>
+                        <div class="alert-content">
+                            <strong>BROWSER TAB DISPATCH:</strong>
+                            <p>Load the <code>extension</code> folder in Chrome. Tabs automatically register for 100% background transmission.</p>
+                        </div>
+                        <a id="bookmarkletLink" class="mech-btn-sm" href="javascript:(function(){const s=document.createElement('script');s.src='http://localhost:5050/agent.js?t='+Date.now();document.head.appendChild(s);})();">
+                            [ BOOKMARKLET ]
+                        </a>
+                    </div>
+
+                    <div class="dest-controls">
+                        <div class="control-group fill">
+                            <label>DISPATCH DESTINATION:</label>
+                            <select id="windowSelect" class="mechanical-select-lg">
+                                <option value="0">SCANNING FOR TARGETS...</option>
+                            </select>
+                        </div>
+                        <div class="control-actions">
+                            <button id="refreshWindowsBtn" class="mechanical-btn">RE-SCAN</button>
+                            <button id="pickActiveWindowBtn" class="mechanical-btn btn-focus">LOCK_TARGET (4S)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sandbox -->
+                <div class="sandbox-panel">
+                    <label>VERIFICATION SANDBOX // LOCAL ECHO</label>
+                    <textarea id="testSandbox" rows="2"></textarea>
+                </div>
+
+            </section>
+
+            <!-- Right Panel: Telemetry & Controls -->
+            <section class="panel panel-right">
+                <div class="panel-header">
+                    <h2>02 // TELEMETRY & COMMAND</h2>
+                    <span class="run-state-indicator" id="runStateBadge">HALTED</span>
+                </div>
+
+                <!-- Primary Data Matrix -->
+                <div class="data-matrix">
+                    <div class="matrix-cell">
+                        <span class="mc-label">COMPLETION</span>
+                        <span class="mc-val" id="progressPercent">0%</span>
+                    </div>
+                    <div class="matrix-cell">
+                        <span class="mc-label">LINE_IDX</span>
+                        <span class="mc-val" id="progressLine">0 / 0</span>
+                    </div>
+                    <div class="matrix-cell">
+                        <span class="mc-label">BYTE_IDX</span>
+                        <span class="mc-val" id="progressChars">0 / 0</span>
+                    </div>
+                </div>
+
+                <!-- Mechanical Progress Track -->
+                <div class="mechanical-track">
+                    <div class="track-fill" id="progressBarFill" style="width: 0%"></div>
+                    <!-- Discrete tick marks will be rendered via CSS background -->
+                </div>
+
+                <!-- Signature Element: Punch-Card Playhead -->
+                <div class="punch-card-visualizer">
+                    <div class="vis-header">
+                        <span>PUNCH-CARD KINETIC TRACKER</span>
+                        <span class="wpm-readout" id="oscRateDisplay">0 WPM</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="punchCanvas" width="400" height="80"></canvas>
+                    </div>
+                </div>
+
+                <!-- Execution Countdown Banner -->
+                <div class="countdown-banner hidden" id="countdownBanner">
+                    <div class="cd-num" id="countdownNumber">3</div>
+                    <div class="cd-text">
+                        <strong>ARMING SEQUENCE INITIATED</strong>
+                        <p>Target channel engaged. Stand by for payload dispatch.</p>
+                    </div>
+                </div>
+
+                <!-- Primary Command Block -->
+                <div class="command-block">
+                    <button id="startBtn" class="cmd-execute">INITIATE_DISPATCH</button>
+                    <div class="cmd-secondary">
+                        <button id="pauseBtn" class="cmd-halt" disabled>PAUSE [F8]</button>
+                        <button id="stopBtn" class="cmd-abort" disabled>ABORT [ESC]</button>
+                    </div>
+                </div>
+
+                <!-- Cadence Configurations -->
+                <div class="config-section">
+                    <h3 class="section-divider"><span>A // TRANSMISSION PROFILES</span></h3>
+                    <div class="profile-grid">
+                        <div class="profile-card active" data-preset="stealth">
+                            <span class="pf-name">STEALTH</span>
+                            <span class="pf-desc">60 WPM / Variance</span>
+                        </div>
+                        <div class="profile-card" data-preset="natural">
+                            <span class="pf-name">NATURAL</span>
+                            <span class="pf-desc">105 WPM / Fluid</span>
+                        </div>
+                        <div class="profile-card" data-preset="careful">
+                            <span class="pf-name">CAREFUL</span>
+                            <span class="pf-desc">45 WPM / Paced</span>
+                        </div>
+                        <div class="profile-card" data-preset="turbo">
+                            <span class="pf-name">TURBO</span>
+                            <span class="pf-desc">250 WPM / Max</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hardware Calibration Dials -->
+                <div class="config-section">
+                    <h3 class="section-divider"><span>B // HARDWARE CALIBRATION</span></h3>
+                    
+                    <div class="calibration-list">
+                        <div class="cal-row">
+                            <div class="cal-header">
+                                <label>BASE_INTERVAL_MS</label>
+                                <span class="cal-val" id="speedVal">45</span>
+                            </div>
+                            <input type="range" id="speedSlider" min="10" max="150" value="45" class="mech-slider">
+                        </div>
+
+                        <div class="cal-row">
+                            <div class="cal-header">
+                                <label>GAUSSIAN_VARIANCE_%</label>
+                                <span class="cal-val" id="jitterVal">30</span>
+                            </div>
+                            <input type="range" id="jitterSlider" min="0" max="80" value="30" class="mech-slider">
+                        </div>
+
+                        <div class="cal-row">
+                            <div class="cal-header">
+                                <label>SYNTAX_LINE_PAUSE_MS</label>
+                                <span class="cal-val" id="linePauseVal">350</span>
+                            </div>
+                            <input type="range" id="linePauseSlider" min="50" max="1000" step="25" value="350" class="mech-slider">
+                        </div>
+                        
+                        <div class="cal-row">
+                            <div class="cal-header">
+                                <label>ENGAGEMENT_LEAD_TIME</label>
+                                <span class="cal-val" id="countdownVal">3s</span>
+                            </div>
+                            <select id="countdownSelect" class="mechanical-select-lg">
+                                <option value="3" selected>3 SECONDS (REC)</option>
+                                <option value="5">5 SECONDS</option>
+                                <option value="1">1 SECOND</option>
+                                <option value="0">INSTANT ZERO (0s)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </main>
+
+        <footer class="cad-footer">
+            <span class="footer-note">GHOSTTYPER AUTONOMOUS FRAMEWORK // COMPILED FOR SILICON</span>
+            <span class="footer-socket">WS_PIPE: ONLINE PORT 5050</span>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

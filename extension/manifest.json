@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "GhostTyper Pro - True Background Web Auto-Typer",
+  "version": "1.1.0",
+  "description": "True 100% continuous background typing in browser tabs (LeetCode, HackerRank, CodeChef, etc.) with zero focus dependencies.",
+  "permissions": [
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "world": "MAIN",
+      "run_at": "document_end",
+      "all_frames": true
+    }
+  ],
+  "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+  }
+}

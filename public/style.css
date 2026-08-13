@@ -1,0 +1,815 @@
+/* ==========================================================================
+   GHOSTTYPER PRO — CAD Blueprint / Industrial Drafting Aesthetic
+   ========================================================================== */
+
+:root {
+    /* Precise Material Palette */
+    --drafting-paper: #e4e6eb;
+    --teflon-white: #fdfdfd;
+    --carbon-graphite: #1d2128;
+    --blueprint-cobalt: #0044b2;
+    --matte-vermilion: #d33f2e;
+    --milled-steel: #c2c7d0;
+    
+    /* Functional shades */
+    --steel-light: #d8dbe0;
+    --graphite-dim: #545b68;
+    --graphite-faint: #8991a0;
+    
+    /* Typography */
+    --font-display: 'Bricolage Grotesque', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+
+    /* Metrics */
+    --border-weight: 1px;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--drafting-paper);
+    color: var(--carbon-graphite);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* 1. The Millimeter Graph Grid Background */
+.drafting-grid-bg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background-size: 20px 20px, 100px 100px;
+    background-image: 
+        linear-gradient(to right, rgba(194, 199, 208, 0.3) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(194, 199, 208, 0.3) 1px, transparent 1px),
+        linear-gradient(to right, rgba(194, 199, 208, 0.6) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(194, 199, 208, 0.6) 1px, transparent 1px);
+    background-position: center center;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Master Viewport Wrapper */
+.cad-viewport {
+    max-width: 1540px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 24px 32px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 1;
+}
+
+/* --------------------------------------------------------------------------
+   GLOBAL HEADER
+   -------------------------------------------------------------------------- */
+.cad-header {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    background: var(--teflon-white);
+    border: var(--border-weight) solid var(--milled-steel);
+    margin-bottom: 24px;
+}
+
+.header-segment {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+}
+.header-segment:not(:last-child) {
+    border-right: var(--border-weight) solid var(--milled-steel);
+}
+
+.brand-segment {
+    gap: 12px;
+    flex: 1;
+}
+
+.brand-mark {
+    background: var(--carbon-graphite);
+    color: var(--teflon-white);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 4px 8px;
+}
+
+.brand-logotype {
+    font-size: 1.4rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    color: var(--carbon-graphite);
+}
+.brand-logotype .accent-cobalt {
+    color: var(--blueprint-cobalt);
+}
+
+.meta-tag {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--graphite-dim);
+    margin-left: 10px;
+    padding: 2px 6px;
+    border: 1px solid var(--steel-light);
+}
+
+.status-segment {
+    min-width: 200px;
+    justify-content: center;
+}
+
+.status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--graphite-dim);
+}
+.status-indicator.typing {
+    color: var(--blueprint-cobalt);
+}
+.status-indicator.stopped {
+    color: var(--matte-vermilion);
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--graphite-dim);
+}
+.status-indicator.typing .status-dot { background: var(--blueprint-cobalt); }
+.status-indicator.stopped .status-dot { background: var(--matte-vermilion); }
+
+.hotkey-segment {
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--graphite-dim);
+}
+
+.hotkey-label {
+    color: var(--graphite-faint);
+}
+.hotkey-bind {
+    background: var(--drafting-paper);
+    padding: 2px 6px;
+    border: 1px solid var(--steel-light);
+    color: var(--carbon-graphite);
+}
+.bind-danger {
+    color: var(--matte-vermilion);
+    border-color: rgba(211, 63, 46, 0.3);
+}
+
+
+/* --------------------------------------------------------------------------
+   DRAFTING BOARD (MAIN LAYOUT)
+   -------------------------------------------------------------------------- */
+.drafting-board {
+    display: grid;
+    grid-template-columns: 2fr 1.1fr; /* Asymmetric split */
+    gap: 24px;
+    align-items: start;
+}
+
+@media (max-width: 1200px) {
+    .drafting-board {
+        grid-template-columns: 1fr;
+    }
+}
+
+.panel {
+    background: var(--teflon-white);
+    border: var(--border-weight) solid var(--milled-steel);
+    display: flex;
+    flex-direction: column;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    background: var(--drafting-paper);
+}
+
+.panel-header h2 {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--carbon-graphite);
+    letter-spacing: 0.02em;
+}
+
+/* Mechanical Controls (Buttons & Selects) */
+.header-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.mechanical-select, .mechanical-select-lg {
+    appearance: none;
+    background: var(--teflon-white);
+    border: 1px solid var(--milled-steel);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--carbon-graphite);
+    padding: 4px 10px;
+    outline: none;
+    cursor: pointer;
+}
+.mechanical-select-lg {
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.75rem;
+}
+.mechanical-select:focus, .mechanical-select-lg:focus {
+    border-color: var(--blueprint-cobalt);
+}
+
+.mechanical-btn, .mech-btn-sm {
+    background: var(--teflon-white);
+    border: 1px solid var(--milled-steel);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--carbon-graphite);
+    padding: 4px 12px;
+    cursor: pointer;
+    /* NO smooth transitions */
+    transition: none; 
+}
+.mech-btn-sm {
+    text-decoration: none;
+    display: inline-block;
+    padding: 4px 8px;
+    font-size: 0.65rem;
+}
+
+/* Snap hover effects */
+.mechanical-btn:hover, .mech-btn-sm:hover {
+    background: var(--blueprint-cobalt);
+    color: var(--teflon-white);
+    border-color: var(--blueprint-cobalt);
+}
+
+.mechanical-btn.btn-danger:hover {
+    background: var(--matte-vermilion);
+    border-color: var(--matte-vermilion);
+}
+.mechanical-btn.btn-focus {
+    background: var(--drafting-paper);
+    color: var(--blueprint-cobalt);
+    border-color: var(--blueprint-cobalt);
+}
+.mechanical-btn.btn-focus:hover {
+    background: var(--blueprint-cobalt);
+    color: var(--teflon-white);
+}
+
+/* --------------------------------------------------------------------------
+   LEFT PANEL: CODE CHAMBER
+   -------------------------------------------------------------------------- */
+.code-viewport {
+    display: flex;
+    height: 380px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    background: var(--teflon-white);
+}
+
+.code-viewport:focus-within {
+    outline: 1px solid var(--blueprint-cobalt);
+    outline-offset: -1px;
+}
+
+.line-ruler {
+    width: 48px;
+    background: #f4f5f8;
+    border-right: 1px solid var(--milled-steel);
+    padding: 12px 6px;
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--graphite-faint);
+    user-select: none;
+    white-space: pre-line;
+    overflow: hidden;
+}
+
+#codeEditor {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    padding: 12px 14px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--carbon-graphite);
+    resize: none;
+    white-space: pre;
+    tab-size: 4;
+    overflow-y: auto;
+}
+#codeEditor::placeholder {
+    color: var(--graphite-faint);
+}
+
+.buffer-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    background: #f4f5f8;
+}
+
+.buffer-metrics {
+    display: flex;
+    gap: 16px;
+}
+
+.metric-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+}
+.cell-k {
+    color: var(--graphite-dim);
+    font-weight: 600;
+}
+.cell-v {
+    color: var(--carbon-graphite);
+    font-weight: 700;
+}
+
+.haptic-toggle-wrap {
+    display: flex;
+    align-items: center;
+}
+.mech-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--graphite-dim);
+}
+.mech-checkbox input {
+    display: none;
+}
+.mech-box {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--milled-steel);
+    background: var(--teflon-white);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.mech-checkbox input:checked + .mech-box {
+    background: var(--blueprint-cobalt);
+    border-color: var(--blueprint-cobalt);
+}
+.mech-checkbox input:checked + .mech-box::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--teflon-white);
+}
+
+
+/* Destination Dispatcher */
+.destination-panel {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+}
+
+.dest-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.dest-header h3 {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--carbon-graphite);
+}
+.proto-badge {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: rgba(0, 68, 178, 0.1);
+    color: var(--blueprint-cobalt);
+    padding: 2px 6px;
+    border: 1px solid rgba(0, 68, 178, 0.3);
+}
+
+.extension-alert {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f4f5f8;
+    border: 1px solid var(--milled-steel);
+    padding: 10px 14px;
+}
+.alert-icon { font-size: 1.1rem; }
+.alert-content { flex: 1; }
+.alert-content strong {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--blueprint-cobalt);
+}
+.alert-content p {
+    font-size: 0.8rem;
+    color: var(--graphite-dim);
+    margin-top: 2px;
+}
+.alert-content code {
+    background: var(--drafting-paper);
+    padding: 1px 4px;
+    border: 1px solid var(--milled-steel);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+}
+
+.dest-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+}
+.control-group.fill { flex: 1; }
+.control-group label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--graphite-faint);
+    margin-bottom: 4px;
+}
+.control-actions {
+    display: flex;
+    gap: 6px;
+}
+
+/* Sandbox */
+.sandbox-panel {
+    padding: 16px;
+    background: var(--teflon-white);
+}
+.sandbox-panel label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--graphite-faint);
+    margin-bottom: 6px;
+}
+#testSandbox {
+    width: 100%;
+    background: #f4f5f8;
+    border: 1px dashed var(--milled-steel);
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--carbon-graphite);
+    outline: none;
+    resize: none;
+}
+#testSandbox:focus {
+    border: 1px solid var(--blueprint-cobalt);
+}
+
+
+/* --------------------------------------------------------------------------
+   RIGHT PANEL: TELEMETRY & FLIGHT DYNAMICS
+   -------------------------------------------------------------------------- */
+.run-state-indicator {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    background: var(--drafting-paper);
+    border: 1px solid var(--milled-steel);
+    padding: 2px 8px;
+    color: var(--graphite-dim);
+}
+.run-state-indicator.active {
+    background: var(--blueprint-cobalt);
+    color: var(--teflon-white);
+    border-color: var(--blueprint-cobalt);
+}
+.run-state-indicator.paused {
+    background: var(--carbon-graphite);
+    color: var(--teflon-white);
+    border-color: var(--carbon-graphite);
+}
+
+.data-matrix {
+    display: flex;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+}
+.matrix-cell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px;
+}
+.matrix-cell:not(:last-child) {
+    border-right: var(--border-weight) solid var(--milled-steel);
+}
+.mc-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--graphite-dim);
+    margin-bottom: 4px;
+}
+.mc-val {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--carbon-graphite);
+}
+
+.mechanical-track {
+    height: 8px;
+    background: #f4f5f8;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    position: relative;
+    overflow: hidden;
+}
+.track-fill {
+    height: 100%;
+    background: var(--blueprint-cobalt);
+    /* No CSS transition! We want it to tick rigidly */
+}
+
+/* Punch-Card Visualizer */
+.punch-card-visualizer {
+    padding: 14px 16px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    background: var(--teflon-white);
+}
+.vis-header {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--graphite-dim);
+    margin-bottom: 8px;
+}
+.wpm-readout {
+    color: var(--blueprint-cobalt);
+}
+.canvas-container {
+    width: 100%;
+    height: 80px;
+    background: #f4f5f8;
+    border: 1px solid var(--milled-steel);
+    position: relative;
+}
+#punchCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Command Block */
+.command-block {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+}
+.cmd-execute {
+    width: 100%;
+    background: var(--blueprint-cobalt);
+    color: var(--teflon-white);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 14px;
+    border: 1px solid var(--blueprint-cobalt);
+    cursor: pointer;
+    transition: none;
+}
+.cmd-execute:hover {
+    background: var(--carbon-graphite);
+    border-color: var(--carbon-graphite);
+}
+.cmd-execute:disabled {
+    background: var(--steel-light);
+    border-color: var(--steel-light);
+    color: var(--graphite-faint);
+    cursor: not-allowed;
+}
+
+.cmd-secondary {
+    display: flex;
+    gap: 8px;
+}
+.cmd-halt, .cmd-abort {
+    flex: 1;
+    background: var(--drafting-paper);
+    color: var(--carbon-graphite);
+    border: 1px solid var(--milled-steel);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 10px;
+    cursor: pointer;
+    transition: none;
+}
+.cmd-halt:hover:not(:disabled) {
+    background: var(--carbon-graphite);
+    color: var(--teflon-white);
+    border-color: var(--carbon-graphite);
+}
+.cmd-abort:hover:not(:disabled) {
+    background: var(--matte-vermilion);
+    color: var(--teflon-white);
+    border-color: var(--matte-vermilion);
+}
+.cmd-halt:disabled, .cmd-abort:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Sections */
+.config-section {
+    padding: 16px;
+}
+.config-section:not(:last-child) {
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+}
+.section-divider {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--graphite-dim);
+    margin-bottom: 12px;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.profile-card {
+    border: 1px solid var(--milled-steel);
+    background: var(--drafting-paper);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+}
+.profile-card:hover {
+    border-color: var(--carbon-graphite);
+}
+.profile-card.active {
+    background: var(--blueprint-cobalt);
+    border-color: var(--blueprint-cobalt);
+}
+.pf-name {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--carbon-graphite);
+}
+.profile-card.active .pf-name { color: var(--teflon-white); }
+.pf-desc {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--graphite-dim);
+    margin-top: 2px;
+}
+.profile-card.active .pf-desc { color: rgba(253, 253, 253, 0.7); }
+
+/* Sliders */
+.calibration-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.cal-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.cal-header {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 700;
+    color: var(--graphite-dim);
+}
+.cal-val {
+    color: var(--blueprint-cobalt);
+}
+
+.mech-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: var(--drafting-paper);
+    border: 1px solid var(--milled-steel);
+    outline: none;
+}
+.mech-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 18px;
+    background: var(--carbon-graphite);
+    cursor: pointer;
+    border-radius: 0;
+}
+.mech-slider::-webkit-slider-thumb:hover {
+    background: var(--blueprint-cobalt);
+}
+
+/* Countdown Alert */
+.countdown-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--drafting-paper);
+    border-bottom: var(--border-weight) solid var(--milled-steel);
+    border-left: 4px solid var(--blueprint-cobalt);
+}
+.countdown-banner.hidden {
+    display: none;
+}
+.cd-num {
+    font-family: var(--font-mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--blueprint-cobalt);
+    width: 30px;
+    text-align: center;
+}
+.cd-text strong {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--carbon-graphite);
+}
+.cd-text p {
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    color: var(--graphite-dim);
+    margin-top: 2px;
+}
+
+/* Footer */
+.cad-footer {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: var(--graphite-faint);
+}
+.footer-socket {
+    color: var(--carbon-graphite);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--drafting-paper); border-left: 1px solid var(--milled-steel); }
+::-webkit-scrollbar-thumb { background: var(--steel-light); }
+::-webkit-scrollbar-thumb:hover { background: var(--graphite-dim); }
