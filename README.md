@@ -155,7 +155,7 @@ cd ghosttyper-pro
 ### 2. Install Dependencies & Run Tests
 ```bash
 npm install
-npm test          # Runs automated test suite (5 tests)
+npm test          # Runs automated test suite (12 tests)
 ```
 
 ### 3. Start the Server
@@ -193,10 +193,11 @@ To stream code directly into browser tabs (LeetCode, HackerRank, CodeChef):
 npm test
 ```
 
-Executes 5 tests validating:
+Executes 12 tests validating:
 * **Cadence Delay Distribution**: Verifies calculated delay ranges for Stealth, Natural, and Turbo modes.
 * **Line Normalization**: Tests sanitization of Windows CRLF to LF line breaks.
 * **Protocol Validation**: Validates well-formed WebSocket action messages and rejects malformed inputs.
+* **Command Access**: Starts the server with a stand-in engine and checks that only the console can control it.
 
 ---
 

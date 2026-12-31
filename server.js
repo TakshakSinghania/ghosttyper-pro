@@ -219,3 +219,5 @@ function startServer(portToTry) {
 // Start engine and server
 startEngine();
 startServer(PORT);
+
+module.exports = server;
