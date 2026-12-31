@@ -109,6 +109,7 @@ Provides a drafting-table terminal UI built with dark glassmorphism, glowing tel
 ### 2. Node.js WebSocket Hub
 The central orchestrator in `server.js` maintains persistent full-duplex WebSocket connections with both the web console and connected browser tabs:
 - Binds to `http://localhost:5050`.
+- Takes commands only from the console opened at `http://localhost:<port>` or `http://127.0.0.1:<port>`. Browser tabs can only register, receive typing tasks and report progress.
 - Automatically compiles and spawns `AutoTyperEngine.exe` on startup.
 - Normalizes cross-platform line breaks (`\r\n` $\rightarrow$ `\n`).
 
@@ -154,7 +155,7 @@ cd ghosttyper-pro
 ### 2. Install Dependencies & Run Tests
 ```bash
 npm install
-npm test          # Runs automated test suite (5 tests)
+npm test          # Runs automated test suite (12 tests)
 ```
 
 ### 3. Start the Server
@@ -192,10 +193,11 @@ To stream code directly into browser tabs (LeetCode, HackerRank, CodeChef):
 npm test
 ```
 
-Executes 5 tests validating:
+Executes 12 tests validating:
 * **Cadence Delay Distribution**: Verifies calculated delay ranges for Stealth, Natural, and Turbo modes.
 * **Line Normalization**: Tests sanitization of Windows CRLF to LF line breaks.
 * **Protocol Validation**: Validates well-formed WebSocket action messages and rejects malformed inputs.
+* **Command Access**: Starts the server with a stand-in engine and checks that only the console can control it.
 
 ---
 

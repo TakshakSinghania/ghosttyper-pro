@@ -92,7 +92,7 @@ function sendToEngine(jsonPayload) {
 function broadcast(data) {
     const msg = JSON.stringify(data);
     wss.clients.forEach((client) => {
-        if (client.readyState === WebSocket.OPEN) {
+        if (client.isDashboard && client.readyState === WebSocket.OPEN) {
             client.send(msg);
         }
     });
@@ -106,8 +106,15 @@ function broadcastTabsList() {
     broadcast({ type: 'registered_tabs', tabs: tabs });
 }
 
-wss.on('connection', (ws) => {
+// Browsers let any website open a socket to localhost, and the extension connects with the
+// origin of the page it runs in. So only the dashboard's own origin may give commands.
+function isDashboardOrigin(origin, port) {
+    return ['localhost', '127.0.0.1'].some((host) => new URL(`http://${host}:${port}`).origin === origin);
+}
+
+wss.on('connection', (ws, req) => {
     console.log('[WS] Client connected.');
+    ws.isDashboard = isDashboardOrigin(req.headers.origin, req.socket.localPort);
     ws.send(JSON.stringify({ type: 'status', status: 'connected', message: 'Connected to GhostTyper Server.' }));
     broadcastTabsList();
 
@@ -122,6 +129,8 @@ wss.on('connection', (ws) => {
                 registeredTabs.set(clientTabId, { ws: ws, title: data.title, url: data.url });
                 console.log(`[WS] In-Tab Agent registered: ${clientTabId} - ${data.title}`);
                 broadcastTabsList();
+            } else if (data.cmd && !ws.isDashboard) {
+                console.warn(`[WS] Ignored a command from ${req.headers.origin}: only the dashboard can send commands.`);
             } else if (data.cmd === 'start_tab_typing' || (data.cmd === 'start' && data.targetTabId)) {
                 const targetTab = registeredTabs.get(data.targetTabId);
                 if (targetTab && targetTab.ws.readyState === WebSocket.OPEN) {
@@ -147,7 +156,7 @@ wss.on('connection', (ws) => {
             } else if (data.cmd) {
                 sendToEngine(data);
             } else if (data.type === 'progress' || data.type === 'status') {
-                // Relay progress from agent to all clients (including dashboard)
+                // Relay progress from agent to the dashboard
                 broadcast(data);
             }
         } catch (err) {
@@ -210,3 +219,5 @@ function startServer(portToTry) {
 // Start engine and server
 startEngine();
 startServer(PORT);
+
+module.exports = server;
