@@ -109,6 +109,7 @@ Provides a drafting-table terminal UI built with dark glassmorphism, glowing tel
 ### 2. Node.js WebSocket Hub
 The central orchestrator in `server.js` maintains persistent full-duplex WebSocket connections with both the web console and connected browser tabs:
 - Binds to `http://localhost:5050`.
+- Takes commands only from the console opened at `http://localhost:<port>` or `http://127.0.0.1:<port>`. Browser tabs can only register, receive typing tasks and report progress.
 - Automatically compiles and spawns `AutoTyperEngine.exe` on startup.
 - Normalizes cross-platform line breaks (`\r\n` $\rightarrow$ `\n`).
 
